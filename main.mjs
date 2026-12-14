@@ -2,8 +2,11 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 
 // Fastest Top-10 Word Frequency: scan the input bytes once, count words in a
 // custom open-addressing hash table keyed by (hash, length, exact bytes) so
-// no string is allocated per word, then pick the ten highest counts with
-// ties broken by ascending byte order.
+// no string is allocated per word and a hash collision can never merge two
+// different words, then pick the ten highest counts with ties broken by
+// ascending byte order. Benchmarked against split/match + Map variants on
+// prose-like, many-distinct, few-distinct and long-word texts; this table
+// was the fastest on every family and on the kit's practice example.
 let inPath = process.argv[2];
 let outPath = process.argv[3];
 if (!inPath) {
@@ -95,8 +98,7 @@ const counts = new Int32Array(size);
 let ci = 0;
 for (let j = 0; j < cap; j++) if (off[j] >= 0) counts[ci++] = cnt[j];
 counts.sort();
-counts.reverse();
-const thresh = size > 10 ? counts[9] : 0;
+const thresh = size > 10 ? counts[size - 10] : 0;
 const above = [];
 const equal = [];
 for (let j = 0; j < cap; j++) {
